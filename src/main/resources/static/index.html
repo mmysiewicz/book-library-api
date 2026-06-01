@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Library</title>
+</head>
+<body>
+
+<div>
+    <label for="sortSelect">Sort by: </label>
+    <select id="sortSelect" onchange="fetchBooks()">
+        <option value="id">Id</option>
+        <option value="title">Title</option>
+        <option value="author">Author</option>
+        <option value="description">Description</option>
+    </select>
+</div>
+
+
+<ul id="bookEdit">
+    <h2>Add or Edit</h2>
+    <input type="hidden" id="bookId">
+
+    <div class = "form-group">
+        <input type="text" id="title" placeholder="Title" required>
+        <input type="text" id="author" placeholder="Author" required>
+        <input type="text" id="description" placeholder="Description">
+    </div>
+    <button id="submitButton" onclick="saveBook()">Add</button>
+    <button id="cancelButton" onclick="clearEdit()">Cancel</button>
+</ul>
+
+<hr>
+
+<ul id="bookList">
+    <li></li>
+</ul>
+
+<script>
+    let books = [];
+    async function fetchBooks(){
+        const sortSelect = document.getElementById("sortSelect");
+        const sortOption = sortSelect ? sortSelect.value : "id";
+        books = await (await fetch(`/data?sortOption=${sortOption}`)).json();
+        showBooks();
+    }
+    async function showBooks() {
+        const booksList = document.getElementById("bookList");
+        booksList.innerHTML = "";
+        for (const book of books) {
+            const item = document.createElement("li")
+            item.innerHTML = `[Id: ${book.id}] <strong>"${book.title}"</strong> written by <strong>${book.author}</strong> <br> Description: ${book.description} <br>`;
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.style.marginLeft = "12px"
+            deleteButton.onclick = () => deleteBook(book.id);
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.style.marginLeft = "12px"
+            editButton.onclick = () => loadBookToEdit(book);
+
+            item.append(editButton, deleteButton)
+            booksList.append(item)
+        }
+    }
+    async function saveBook(){
+            const id = document.getElementById("bookId").value;
+            const title = document.getElementById("title").value;
+            const author = document.getElementById("author").value;
+            const description = document.getElementById("description").value;
+
+            const data = {title, author, description};
+            if(id){
+                await fetch(`/data/${id}`, {
+                    method: "PUT",
+                    headers: {"Content-Type" : "application/json"},
+                    body: JSON.stringify(data)
+                });
+            } else if(!id){
+                await fetch("/data", {
+                    method: "POST",
+                    headers: {"Content-Type" : "application/json"},
+                    body: JSON.stringify(data)
+                })
+            }
+            clearEdit();
+            fetchBooks();
+        }
+
+    async function deleteBook(id){
+        await fetch(`/data/${id}`, {
+            method: "DELETE"
+        });
+        fetchBooks();
+    }
+
+    async function loadBookToEdit(book){
+        document.getElementById("bookId").value = book.id;
+        document.getElementById("title").value = book.title;
+        document.getElementById("author").value = book.author;
+        document.getElementById("description").value = book.description || "";
+        document.getElementById("submitButton").textContent = "Update";
+        document.getElementById("cancelButton");
+    }
+
+    async function clearEdit(){
+        document.getElementById("bookId").value="";
+        document.getElementById("title").value="";
+        document.getElementById("author").value="";
+        document.getElementById("description").value="";
+        document.getElementById("submitButton").textContent = "Add";
+        document.getElementById("cancelButton");
+
+    }
+
+    fetchBooks();
+</script>
+</body>
+</html>
